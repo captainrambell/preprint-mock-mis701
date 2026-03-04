@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BacMock — Bac II Mock Exam Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface2: #f1f5f9;
+    --border: #e2e8f0;
+    --border2: #cbd5e1;
+    --accent: #2563eb;
+    --accent2: #0891b2;
+    --green: #059669;
+    --yellow: #d97706;
+    --red: #dc2626;
+    --text: #0f172a;
+    --text2: #334155;
+    --muted: #94a3b8;
+    --font: 'Sora', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* Layout */
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:20;box-shadow:var(--shadow);}
+  .main{margin-left:230px;flex:1;padding:28px 32px;min-height:100vh;}
+
+  /* Sidebar */
+  .logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+  .logo-text{font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-0.5px;}
+  .logo-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-family:var(--mono);}
+  .nav{padding:12px 0;flex:1;overflow-y:auto;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;font-size:13.5px;color:var(--text2);border-left:3px solid transparent;transition:all 0.15s;}
+  .nav-item:hover{background:var(--surface2);color:var(--text);}
+  .nav-item.active{color:var(--accent);border-left-color:var(--accent);background:#eff6ff;font-weight:600;}
+  .nav-icon{font-size:15px;width:20px;text-align:center;}
+  .nav-section{padding:10px 18px 4px;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-family:var(--mono);}
+  .sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);}
+  .online-dot{width:7px;height:7px;background:var(--green);border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* Mobile topbar */
+  .mobile-topbar{display:none;position:fixed;top:0;left:0;right:0;height:52px;background:var(--surface);border-bottom:1px solid var(--border);z-index:30;align-items:center;padding:0 16px;gap:12px;box-shadow:var(--shadow);}
+  .mobile-logo{font-size:18px;font-weight:700;color:var(--accent);}
+  .mobile-page-title{font-size:14px;font-weight:600;color:var(--text);flex:1;}
+  .hamburger{font-size:22px;cursor:pointer;color:var(--text2);}
+
+  /* Drawer */
+  .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:40;}
+  .drawer-overlay.open{display:block;}
+  .drawer{position:fixed;top:0;left:-260px;width:240px;height:100vh;background:var(--surface);z-index:50;transition:left 0.25s ease;display:flex;flex-direction:column;box-shadow:var(--shadow-md);}
+  .drawer.open{left:0;}
+
+  /* Bottom nav */
+  .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);z-index:20;padding:6px 0 env(safe-area-inset-bottom);}
+  .bottom-nav-inner{display:flex;justify-content:space-around;}
+  .bnav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;cursor:pointer;font-size:10px;color:var(--muted);flex:1;}
+  .bnav-item.active{color:var(--accent);}
+  .bnav-icon{font-size:19px;}
+
+  /* Pages */
+  .page{display:none;}
+  .page.active{display:block;animation:fadeIn 0.25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Page header */
+  .page-header{margin-bottom:22px;}
+  .page-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+  .page-sub{font-size:13px;color:var(--muted);margin-top:3px;}
+  .breadcrumb{font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:6px;}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:var(--shadow);}
+  .card-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);margin-bottom:14px;}
+
+  /* Grids */
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+
+  /* Stat cards */
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--shadow);}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);}
+  .stat-value{font-size:30px;font-weight:700;margin:5px 0 3px;letter-spacing:-1px;}
+  .stat-delta{font-size:11.5px;}
+  .delta-up{color:var(--green);}
+  .delta-nt{color:var(--muted);}
+  .stat-card.accent-blue{border-top:3px solid var(--accent);}
+  .stat-card.accent-green{border-top:3px solid var(--green);}
+  .stat-card.accent-yellow{border-top:3px solid var(--yellow);}
+  .stat-card.accent-red{border-top:3px solid var(--red);}
+
+  /* Bar chart */
+  .bar-chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding-top:8px;}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;}
+  .bar{width:100%;border-radius:4px 4px 0 0;transition:opacity 0.2s;cursor:pointer;}
+  .bar:hover{opacity:0.75;}
+  .bar-label{font-size:9px;color:var(--muted);font-family:var(--mono);}
+  .bar-val{font-size:10px;font-family:var(--mono);font-weight:600;color:var(--text2);}
+
+  /* Topic bars */
+  .topic-row{display:flex;align-items:center;gap:10px;margin-bottom:11px;}
+  .topic-name{font-size:12px;width:130px;flex-shrink:0;color:var(--text2);}
+  .topic-bar-wrap{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:visible;position:relative;}
+  .topic-bar-fill{height:100%;border-radius:4px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);}
+  .topic-pct{font-size:11.5px;font-family:var(--mono);width:34px;text-align:right;font-weight:600;}
+  .threshold-line{position:absolute;left:60%;top:-4px;width:2px;height:16px;background:#f59e0b;opacity:0.8;}
+
+  /* Chips */
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:500;margin:3px;}
+  .chip-red{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
+  .chip-yellow{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
+  .chip-green{background:#f0fdf4;color:#065f46;border:1px solid #bbf7d0;}
+  .chip-dot{width:6px;height:6px;border-radius:50%;}
+  .chip-red .chip-dot{background:var(--red);}
+  .chip-yellow .chip-dot{background:var(--yellow);}
+  .chip-green .chip-dot{background:var(--green);}
+
+  /* Table */
+  .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead{background:var(--surface2);}
+  th{padding:11px 14px;text-align:left;font-size:10.5px;color:var(--muted);font-family:var(--mono);letter-spacing:0.8px;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text2);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--surface2);}
+  .score-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-family:var(--mono);font-weight:600;}
+  .score-high{background:#d1fae5;color:#065f46;}
+  .score-mid{background:#fef3c7;color:#92400e;}
+  .score-low{background:#fee2e2;color:#991b1b;}
+
+  /* Forms */
+  .form-group{margin-bottom:18px;}
+  label{display:block;font-size:11.5px;color:var(--text2);margin-bottom:5px;font-family:var(--mono);font-weight:500;}
+  input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:9px 13px;border-radius:8px;font-size:13px;font-family:var(--font);outline:none;transition:border-color 0.2s;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,0.1);}
+  textarea{resize:vertical;min-height:80px;}
+  .btn{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all 0.2s;}
+  .btn-primary{background:var(--accent);color:white;}
+  .btn-primary:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 4px 8px rgba(37,99,235,0.25);}
+  .btn-secondary{background:var(--surface);color:var(--text2);border:1px solid var(--border2);}
+  .btn-secondary:hover{background:var(--surface2);}
+  .btn-sm{padding:5px 13px;font-size:12px;}
+  .btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+
+  /* Upload zone */
+  .upload-zone{border:2px dashed var(--border2);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:all 0.2s;}
+  .upload-zone:hover{border-color:var(--accent);background:#eff6ff;}
+  .upload-icon{font-size:30px;margin-bottom:8px;}
+  .upload-text{font-size:14px;font-weight:600;color:var(--text);}
+  .upload-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+
+  /* Tabs */
+  .tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto;}
+  .tab{padding:9px 18px;font-size:13px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;}
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* Alerts */
+  .alert{padding:11px 15px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:flex-start;gap:9px;line-height:1.5;}
+  .alert-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;}
+  .alert-success{background:#f0fdf4;border:1px solid #bbf7d0;color:#065f46;}
+  .alert-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;}
+
+  /* Matrix */
+  .matrix{overflow-x:auto;}
+  .matrix table{font-size:11.5px;}
+  .matrix th,.matrix td{padding:8px 10px;min-width:64px;text-align:center;}
+  .cell-high{background:#d1fae5;color:#065f46;}
+  .cell-mid{background:#fef3c7;color:#92400e;}
+  .cell-low{background:#fee2e2;color:#991b1b;}
+
+  /* Steps */
+  .steps{display:flex;align-items:center;margin-bottom:24px;overflow-x:auto;padding-bottom:4px;}
+  .step{display:flex;align-items:center;flex-shrink:0;}
+  .step-circle{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .step.done .step-circle{background:var(--green);color:white;}
+  .step.active .step-circle{background:var(--accent);color:white;}
+  .step.pending .step-circle{background:var(--surface2);color:var(--muted);border:1px solid var(--border2);}
+  .step-label{font-size:11.5px;color:var(--muted);margin-left:7px;white-space:nowrap;}
+  .step.active .step-label{color:var(--text);font-weight:600;}
+  .step-line{width:28px;height:1px;background:var(--border2);margin:0 6px;flex-shrink:0;}
+
+  /* Modal */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center;padding:16px;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;width:460px;max-width:100%;animation:fadeIn 0.2s;box-shadow:var(--shadow-md);}
+  .modal-title{font-size:18px;font-weight:700;margin-bottom:14px;}
+
+  /* Responsive */
+  @media(max-width:768px){
+    .sidebar{display:none;}
+    .main{margin-left:0;padding:64px 14px 76px;}
+    .mobile-topbar{display:flex;}
+    .bottom-nav{display:block;}
+    .grid-4{grid-template-columns:1fr 1fr;gap:10px;}
+    .grid-2{grid-template-columns:1fr;gap:14px;}
+    .page-title{font-size:18px;}
+    .stat-value{font-size:24px;}
+    .topic-name{width:100px;font-size:11px;}
+  }
+  @media(max-width:480px){
+    .card{padding:14px;}
+    th,td{padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Desktop Sidebar -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-text">BacMock</div>
+      <div class="logo-sub">Bac II Exam Platform</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this,'Dashboard')"><span class="nav-icon">⬡</span>Dashboard</div>
+      <div class="nav-section">Exams</div>
+      <div class="nav-item" onclick="showPage('upload',this,'Upload Exam')"><span class="nav-icon">↑</span>Upload Exam</div>
+      <div class="nav-item" onclick="showPage('exams',this,'Exam History')"><span class="nav-icon">≡</span>Exam List</div>
+      <div class="nav-section">Analytics</div>
+      <div class="nav-item" onclick="showPage('reports',this,'Class Reports')"><span class="nav-icon">⊞</span>Class Reports</div>
+      <div class="nav-item" onclick="showPage('students',this,'Student Matrix')"><span class="nav-icon">◯</span>Student Matrix</div>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="online-dot"></span>Demo Mode
+      <div style="margin-top:3px;font-size:10px;">Provincial School, Cambodia</div>
+    </div>
+  </div>
+
+  <!-- Mobile Topbar -->
+  <div class="mobile-topbar">
+    <span class="hamburger" onclick="openDrawer()">☰</span>
+    <span class="mobile-logo">BacMock</span>
+    <span class="mobile-page-title" id="mobileTitle">Dashboard</span>
+  </div>
+
+  <!-- Drawer overlay + panel -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="logo" style="padding:20px 18px 16px">
+      <div class="logo-text">BacMock</div>
+      <div class="logo-sub">Bac II Exam Platform</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item" onclick="showPage('dashboard',this,'Dashboard');closeDrawer()"><span class="nav-icon">⬡</span>Dashboard</div>
+      <div class="nav-section">Exams</div>
+      <div class="nav-item" onclick="showPage('upload',this,'Upload Exam');closeDrawer()"><span class="nav-icon">↑</span>Upload Exam</div>
+      <div class="nav-item" onclick="showPage('exams',this,'Exam History');closeDrawer()"><span class="nav-icon">≡</span>Exam List</div>
+      <div class="nav-section">Analytics</div>
+      <div class="nav-item" onclick="showPage('reports',this,'Class Reports');closeDrawer()"><span class="nav-icon">⊞</span>Class Reports</div>
+      <div class="nav-item" onclick="showPage('students',this,'Student Matrix');closeDrawer()"><span class="nav-icon">◯</span>Student Matrix</div>
+    </nav>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <div class="bnav-item active" id="bn-dashboard" onclick="showPage('dashboard',null,'Dashboard');setBottomNav('dashboard')"><span class="bnav-icon">⬡</span><span>Home</span></div>
+      <div class="bnav-item" id="bn-upload" onclick="showPage('upload',null,'Upload Exam');setBottomNav('upload')"><span class="bnav-icon">↑</span><span>Upload</span></div>
+      <div class="bnav-item" id="bn-exams" onclick="showPage('exams',null,'Exam History');setBottomNav('exams')"><span class="bnav-icon">≡</span><span>Exams</span></div>
+      <div class="bnav-item" id="bn-reports" onclick="showPage('reports',null,'Reports');setBottomNav('reports')"><span class="bnav-icon">⊞</span><span>Reports</span></div>
+      <div class="bnav-item" id="bn-students" onclick="showPage('students',null,'Matrix');setBottomNav('students')"><span class="bnav-icon">◯</span><span>Matrix</span></div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="breadcrumb">BacMock / Dashboard</div>
+      <div class="page-header">
+        <div class="page-title">Class Summary Dashboard</div>
+        <div class="page-sub">Mock Exam #3 — June 2025 · Grade 12 · Phnom Penh Provincial School</div>
+      </div>
+      <div class="alert alert-info">ℹ️ Exam #3 processed. 32 student scripts scored. <strong>5 topics below the 60% remediation threshold.</strong></div>
+      <div class="grid-4">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Class Average</div>
+          <div class="stat-value" style="color:var(--accent)">63.4%</div>
+          <div class="stat-delta delta-up">↑ +4.2% from Exam #2</div>
+        </div>
+        <div class="stat-card accent-green">
+          <div class="stat-label">Students Passed</div>
+          <div class="stat-value" style="color:var(--green)">21</div>
+          <div class="stat-delta delta-nt">of 32 students (65.6%)</div>
+        </div>
+        <div class="stat-card accent-yellow">
+          <div class="stat-label">Weak Topics</div>
+          <div class="stat-value" style="color:var(--yellow)">5</div>
+          <div class="stat-delta delta-nt">below 60% threshold</div>
+        </div>
+        <div class="stat-card accent-red">
+          <div class="stat-label">At-Risk Students</div>
+          <div class="stat-value" style="color:var(--red)">8</div>
+          <div class="stat-delta delta-nt">scored below 50%</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Score Distribution</div>
+          <div class="bar-chart" id="scoreChart"></div>
+          <div style="margin-top:10px;font-size:10px;color:var(--muted);font-family:var(--mono)">Bands: 0–40 · 41–50 · 51–60 · 61–70 · 71–80 · 81–100</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Priority Recommendations</div>
+          <div style="margin-bottom:10px;font-size:12px;color:var(--muted)">Topics needing immediate remediation:</div>
+          <div>
+            <span class="chip chip-red"><span class="chip-dot"></span>Algebra (38%)</span>
+            <span class="chip chip-red"><span class="chip-dot"></span>Trigonometry (42%)</span>
+            <span class="chip chip-red"><span class="chip-dot"></span>Calculus (45%)</span>
+            <span class="chip chip-yellow"><span class="chip-dot"></span>Probability (52%)</span>
+            <span class="chip chip-yellow"><span class="chip-dot"></span>Geometry (57%)</span>
+            <span class="chip chip-green"><span class="chip-dot"></span>Statistics (72%)</span>
+            <span class="chip chip-green"><span class="chip-dot"></span>Number Theory (78%)</span>
+          </div>
+          <div style="margin-top:14px;font-size:11.5px;color:var(--muted)">🔴 Critical (&lt;50%) &nbsp;🟡 Review (50–60%) &nbsp;🟢 OK (&gt;60%)</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Topic Accuracy Rates — dashed line at 60% = remediation threshold</div>
+        <div id="topicChart"></div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div id="page-upload" class="page">
+      <div class="breadcrumb">BacMock / Upload Exam</div>
+      <div class="page-header">
+        <div class="page-title">Upload Exam Results</div>
+        <div class="page-sub">Process a new mock exam batch from paper scripts</div>
+      </div>
+      <div class="steps">
+        <div class="step done"><div class="step-circle">✓</div><div class="step-label">Exam Setup</div></div>
+        <div class="step-line"></div>
+        <div class="step active"><div class="step-circle">2</div><div class="step-label">Upload Answers</div></div>
+        <div class="step-line"></div>
+        <div class="step pending"><div class="step-circle">3</div><div class="step-label">Grader Review</div></div>
+        <div class="step-line"></div>
+        <div class="step pending"><div class="step-circle">4</div><div class="step-label">Generate Report</div></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="card-title">Exam Information</div>
+            <div class="form-group"><label>Exam Title</label><input type="text" value="Mock Exam #4 — August 2025"/></div>
+            <div class="form-group"><label>Subject</label><select><option>Mathematics</option><option>Physics</option><option>Chemistry</option><option>Khmer Literature</option></select></div>
+            <div class="form-group"><label>Number of Students</label><input type="number" value="32"/></div>
+            <div class="form-group" style="margin-bottom:0"><label>Exam Date</label><input type="date" value="2025-08-15"/></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="card-title">Upload Answer Sheets</div>
+            <div class="upload-zone" onclick="simulateUpload()">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">Tap to capture or upload images</div>
+              <div class="upload-sub">Supports JPG, PNG · Mobile camera friendly</div>
+            </div>
+            <div id="upload-status" style="margin-top:12px;display:none;" class="alert alert-success">✓ 32 answer sheets uploaded and queued for processing</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Answer Key Mapping</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Map each item to a Bac II topic:</div>
+            <div style="max-height:200px;overflow-y:auto;">
+              <table><thead><tr><th>#</th><th>Correct Ans</th><th>Topic</th></tr></thead><tbody id="answerKeyTable"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processExam()">⚡ Process Exam</button>
+        <button class="btn btn-secondary">Save Draft</button>
+      </div>
+    </div>
+
+    <!-- EXAM LIST -->
+    <div id="page-exams" class="page">
+      <div class="breadcrumb">BacMock / Exams</div>
+      <div class="page-header">
+        <div class="page-title">Exam History</div>
+        <div class="page-sub">All processed mock exams for this class</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Exam</th><th>Date</th><th>Students</th><th>Avg Score</th><th>Weak Topics</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Mock Exam #3</strong><div style="font-size:11px;color:var(--muted)">Mathematics</div></td>
+              <td style="white-space:nowrap">Jun 10, 2025</td><td>32</td>
+              <td><span class="score-badge score-mid">63.4%</span></td><td>5 topics</td>
+              <td><button class="btn btn-secondary btn-sm" onclick="showPage('reports',null,'Class Reports');setBottomNav('reports')">View Report</button></td>
+            </tr>
+            <tr>
+              <td><strong>Mock Exam #2</strong><div style="font-size:11px;color:var(--muted)">Mathematics</div></td>
+              <td style="white-space:nowrap">Apr 22, 2025</td><td>30</td>
+              <td><span class="score-badge score-mid">59.2%</span></td><td>7 topics</td>
+              <td><button class="btn btn-secondary btn-sm">View Report</button></td>
+            </tr>
+            <tr>
+              <td><strong>Mock Exam #1</strong><div style="font-size:11px;color:var(--muted)">Mathematics</div></td>
+              <td style="white-space:nowrap">Feb 14, 2025</td><td>31</td>
+              <td><span class="score-badge score-low">51.8%</span></td><td>9 topics</td>
+              <td><button class="btn btn-secondary btn-sm">View Report</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <div class="card-title">Class Progress Over Exams</div>
+        <div style="display:flex;align-items:flex-end;gap:28px;height:100px;padding:12px 0 4px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+            <div style="font-size:11px;color:var(--red);font-family:var(--mono);font-weight:600">51.8%</div>
+            <div style="width:44px;height:52px;background:#fecaca;border:1px solid #fca5a5;border-radius:6px 6px 0 0"></div>
+            <div style="font-size:11px;color:var(--muted)">Exam 1</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+            <div style="font-size:11px;color:var(--yellow);font-family:var(--mono);font-weight:600">59.2%</div>
+            <div style="width:44px;height:59px;background:#fde68a;border:1px solid #fcd34d;border-radius:6px 6px 0 0"></div>
+            <div style="font-size:11px;color:var(--muted)">Exam 2</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+            <div style="font-size:11px;color:var(--accent);font-family:var(--mono);font-weight:700">63.4%</div>
+            <div style="width:44px;height:63px;background:#bfdbfe;border:2px solid var(--accent);border-radius:6px 6px 0 0"></div>
+            <div style="font-size:11px;color:var(--text);font-weight:600">Exam 3</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--green);margin-top:4px;font-weight:500">↑ Consistent improvement: +11.6 pts over 3 exams</div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="page-reports" class="page">
+      <div class="breadcrumb">BacMock / Reports / Mock Exam #3</div>
+      <div class="page-header">
+        <div class="page-title">Detailed Analytic Report</div>
+        <div class="page-sub">Mock Exam #3 · Mathematics · June 10, 2025 · 32 students</div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('tab-overview',this)">Overview</div>
+        <div class="tab" onclick="showTab('tab-items',this)">Item Analysis</div>
+        <div class="tab" onclick="showTab('tab-remediation',this)">Remediation Plan</div>
+      </div>
+      <div id="tab-overview" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Topic Performance Summary</div>
+            <div id="reportTopicChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Performance Breakdown</div>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Excellent (80–100%)</span><span style="color:var(--green);font-family:var(--mono);font-weight:600">6 students</span></div><div style="height:8px;background:var(--surface2);border-radius:4px"><div style="width:19%;height:100%;background:var(--green);border-radius:4px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Good (70–79%)</span><span style="color:var(--accent);font-family:var(--mono);font-weight:600">9 students</span></div><div style="height:8px;background:var(--surface2);border-radius:4px"><div style="width:28%;height:100%;background:var(--accent);border-radius:4px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Average (60–69%)</span><span style="color:var(--accent2);font-family:var(--mono);font-weight:600">6 students</span></div><div style="height:8px;background:var(--surface2);border-radius:4px"><div style="width:19%;height:100%;background:var(--accent2);border-radius:4px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Below Avg (50–59%)</span><span style="color:var(--yellow);font-family:var(--mono);font-weight:600">3 students</span></div><div style="height:8px;background:var(--surface2);border-radius:4px"><div style="width:9%;height:100%;background:var(--yellow);border-radius:4px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>At Risk (&lt;50%)</span><span style="color:var(--red);font-family:var(--mono);font-weight:600">8 students</span></div><div style="height:8px;background:var(--surface2);border-radius:4px"><div style="width:25%;height:100%;background:var(--red);border-radius:4px"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="tab-items" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Item-Level Analysis (20 items)</div>
+          <div class="table-wrap" style="border:none">
+            <table><thead><tr><th>#</th><th>Topic</th><th>Correct Ans</th><th>% Correct</th><th>Difficulty</th></tr></thead><tbody id="itemTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="tab-remediation" class="tab-panel">
+        <div class="alert alert-warn">⚠️ 5 topics require immediate remediation before the next mock exam.</div>
+        <div id="remediationCards"></div>
+      </div>
+    </div>
+
+    <!-- STUDENT MATRIX -->
+    <div id="page-students" class="page">
+      <div class="breadcrumb">BacMock / Students</div>
+      <div class="page-header">
+        <div class="page-title">Student × Topic Matrix</div>
+        <div class="page-sub">Per-student topic performance — Mock Exam #3</div>
+      </div>
+      <div class="alert alert-info">💡 Green = above 70% · Yellow = 50–70% · Red = below 50%. Scroll horizontally to see all topics.</div>
+      <div class="card">
+        <div class="card-title">Performance Matrix</div>
+        <div class="matrix"><table id="matrixTable"></table></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Processing Modal -->
+<div class="modal-bg" id="processingModal">
+  <div class="modal">
+    <div class="modal-title">⚡ Processing Exam...</div>
+    <div id="processingSteps" style="margin-top:10px"></div>
+    <div style="margin-top:18px;text-align:right">
+      <button class="btn btn-primary" id="processedBtn" style="display:none" onclick="closeModal();showPage('reports',null,'Class Reports');setBottomNav('reports')">View Report →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const topics=[
+  {name:'Algebra',pct:38},{name:'Trigonometry',pct:42},{name:'Calculus',pct:45},
+  {name:'Probability',pct:52},{name:'Geometry',pct:57},{name:'Functions',pct:64},
+  {name:'Sequences',pct:67},{name:'Statistics',pct:72},{name:'Number Theory',pct:78},
+];
+const students=[
+  {name:'Chan Sopheap',scores:[45,50,40,60,55,70,65,80,75]},
+  {name:'Lim Dara',scores:[70,60,65,75,80,85,78,90,88]},
+  {name:'Noun Vicheka',scores:[30,35,40,45,50,55,60,65,70]},
+  {name:'Sok Pisey',scores:[80,75,70,85,78,90,88,95,92]},
+  {name:'Heng Ratana',scores:[40,45,50,55,45,60,58,65,70]},
+  {name:'Mao Bunthoeun',scores:[60,55,65,70,72,68,75,80,77]},
+];
+const items=[
+  {topic:'Algebra',ans:'A',pct:38},{topic:'Algebra',ans:'C',pct:42},
+  {topic:'Trigonometry',ans:'B',pct:40},{topic:'Trigonometry',ans:'D',pct:44},
+  {topic:'Calculus',ans:'A',pct:45},{topic:'Calculus',ans:'B',pct:48},
+  {topic:'Probability',ans:'C',pct:52},{topic:'Probability',ans:'A',pct:55},
+  {topic:'Geometry',ans:'D',pct:57},{topic:'Geometry',ans:'B',pct:58},
+  {topic:'Functions',ans:'A',pct:64},{topic:'Functions',ans:'C',pct:66},
+  {topic:'Sequences',ans:'B',pct:67},{topic:'Sequences',ans:'D',pct:70},
+  {topic:'Statistics',ans:'A',pct:72},{topic:'Statistics',ans:'C',pct:74},
+  {topic:'Number Theory',ans:'B',pct:78},{topic:'Number Theory',ans:'A',pct:80},
+  {topic:'Calculus',ans:'C',pct:46},{topic:'Probability',ans:'D',pct:53},
+];
+
+function colorForPct(p){return p<50?'#dc2626':p<60?'#d97706':'#059669';}
+
+function showPage(name,sidebarEl,title){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.sidebar .nav-item,.drawer .nav-item').forEach(n=>n.classList.remove('active'));
+  if(sidebarEl) sidebarEl.classList.add('active');
+  if(title) document.getElementById('mobileTitle').textContent=title;
+}
+function setBottomNav(name){
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('bn-'+name);
+  if(el) el.classList.add('active');
+}
+function showTab(id,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('drawerOverlay').classList.add('open');}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('drawerOverlay').classList.remove('open');}
+
+function renderScoreChart(){
+  const bands=[
+    {label:'0–40',count:3,bg:'#fecaca'},{label:'41–50',count:5,bg:'#fdba74'},
+    {label:'51–60',count:8,bg:'#fde68a'},{label:'61–70',count:7,bg:'#93c5fd'},
+    {label:'71–80',count:6,bg:'#6ee7b7'},{label:'81–100',count:3,bg:'#34d399'},
+  ];
+  const max=Math.max(...bands.map(b=>b.count));
+  document.getElementById('scoreChart').innerHTML=bands.map(b=>`
+    <div class="bar-col">
+      <div class="bar-val">${b.count}</div>
+      <div class="bar" style="height:${(b.count/max)*90}px;background:${b.bg};border:1px solid rgba(0,0,0,0.08)"></div>
+      <div class="bar-label">${b.label}</div>
+    </div>`).join('');
+}
+function renderTopicChart(id){
+  document.getElementById(id).innerHTML=topics.map(t=>`
+    <div class="topic-row">
+      <div class="topic-name">${t.name}</div>
+      <div class="topic-bar-wrap">
+        <div class="topic-bar-fill" style="width:${t.pct}%;background:${colorForPct(t.pct)}"></div>
+        <div class="threshold-line"></div>
+      </div>
+      <div class="topic-pct" style="color:${colorForPct(t.pct)}">${t.pct}%</div>
+    </div>`).join('');
+}
+function renderItemTable(){
+  document.getElementById('itemTable').innerHTML=items.map((it,i)=>{
+    const diff=it.pct<50?'Hard':it.pct<65?'Medium':'Easy';
+    const dc=it.pct<50?'score-low':it.pct<65?'score-mid':'score-high';
+    return `<tr><td style="font-family:var(--mono)">${i+1}</td><td>${it.topic}</td><td style="font-family:var(--mono)">${it.ans}</td><td><span class="score-badge ${dc}">${it.pct}%</span></td><td><span class="score-badge ${dc}">${diff}</span></td></tr>`;
+  }).join('');
+}
+function renderAnswerKeyTable(){
+  const tn=['Algebra','Trigonometry','Calculus','Probability','Geometry','Functions'];
+  const ans='ABCDABCDABCDABCDABCD'.split('');
+  document.getElementById('answerKeyTable').innerHTML=Array.from({length:20},(_,i)=>`
+    <tr><td style="font-family:var(--mono)">${i+1}</td>
+    <td><select style="padding:4px 6px;font-size:12px;width:56px"><option>${ans[i%4]}</option><option>A</option><option>B</option><option>C</option><option>D</option></select></td>
+    <td><select style="padding:4px 6px;font-size:12px">${tn.map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`).join('');
+}
+function renderMatrix(){
+  const hdr=`<tr><th style="text-align:left">Student</th>${topics.map(t=>`<th>${t.name}</th>`).join('')}<th>Avg</th></tr>`;
+  const rows=students.map(s=>{
+    const avg=Math.round(s.scores.reduce((a,b)=>a+b,0)/s.scores.length);
+    const tc=avg<50?'score-low':avg<70?'score-mid':'score-high';
+    return `<tr><td style="white-space:nowrap;font-weight:500;text-align:left">${s.name}</td>
+      ${s.scores.map(v=>`<td class="${v<50?'cell-low':v<70?'cell-mid':'cell-high'}" style="font-family:var(--mono)">${v}%</td>`).join('')}
+      <td><span class="score-badge ${tc}">${avg}%</span></td></tr>`;
+  }).join('');
+  document.getElementById('matrixTable').innerHTML=`<thead>${hdr}</thead><tbody>${rows}</tbody>`;
+}
+function renderRemediationCards(){
+  document.getElementById('remediationCards').innerHTML=topics.filter(t=>t.pct<60).map(t=>`
+    <div class="card" style="margin-bottom:14px;border-left:4px solid ${colorForPct(t.pct)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:600;font-size:14px">${t.name}</div>
+        <div style="font-family:var(--mono);font-size:15px;font-weight:700;color:${colorForPct(t.pct)}">${t.pct}%</div>
+      </div>
+      <div style="font-size:12.5px;color:var(--text2);line-height:1.6">
+        ${t.pct<50?`🔴 <strong>Critical.</strong> Majority of students failed this topic. Dedicate a full remedial session before Exam #4.`:`🟡 <strong>Needs review.</strong> Around half of students are struggling. Include targeted practice in the next class.`}
+      </div>
+    </div>`).join('');
+}
+function simulateUpload(){setTimeout(()=>{document.getElementById('upload-status').style.display='flex';},700);}
+function processExam(){
+  document.getElementById('processingModal').classList.add('open');
+  const steps=['📷 Reading uploaded answer sheets...','🔢 Scoring 32 student scripts...','📊 Computing item-level accuracy...','🗂️ Mapping items to Bac II topics...','📈 Generating topic performance reports...','✅ Report ready!'];
+  const el=document.getElementById('processingSteps');
+  el.innerHTML='';
+  steps.forEach((s,i)=>setTimeout(()=>{
+    el.innerHTML+=`<div style="font-size:13px;padding:5px 0;animation:fadeIn 0.3s;color:var(--text2)">${s}</div>`;
+    if(i===steps.length-1) document.getElementById('processedBtn').style.display='inline-block';
+  },i*600));
+}
+function closeModal(){document.getElementById('processingModal').classList.remove('open');}
+
+window.onload=()=>{
+  renderScoreChart();
+  renderTopicChart('topicChart');
+  renderTopicChart('reportTopicChart');
+  renderItemTable();
+  renderAnswerKeyTable();
+  renderMatrix();
+  renderRemediationCards();
+  document.querySelector('.sidebar .nav-item').classList.add('active');
+};
+</script>
+</body>
+</html>
